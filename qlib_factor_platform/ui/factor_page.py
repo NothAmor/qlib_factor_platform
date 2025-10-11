@@ -34,7 +34,8 @@ def show_factor_page():
         selected_category = st.selectbox(
             "选择因子类别",
             ["全部"] + categories,
-            index=0
+            index=0,
+            key="factor_category_select"
         )
         
         # 因子搜索
@@ -107,7 +108,8 @@ def show_factor_library(factor_manager, selected_category, search_keyword, show_
         selected_factor = st.selectbox(
             "选择因子查看详情",
             options=list(factors.keys()),
-            index=0
+            index=0,
+            key="factor_detail_select"
         )
         
         if selected_factor:
@@ -169,7 +171,7 @@ def show_create_factor(factor_manager):
             factor_category = st.text_input("因子类别", placeholder="例如: 动量因子")
         
         with col2:
-            factor_direction = st.selectbox("因子方向", ["正向", "负向"], index=0)
+            factor_direction = st.selectbox("因子方向", ["正向", "负向"], index=0, key="factor_direction_create")
         
         # 因子表达式
         st.markdown("**因子表达式***")
@@ -262,7 +264,7 @@ def show_edit_factor(factor_manager):
     
     # 选择要编辑的因子
     factor_names = [f["name"] for f in custom_factors]
-    selected_factor = st.selectbox("选择要编辑的因子", options=factor_names)
+    selected_factor = st.selectbox("选择要编辑的因子", options=factor_names, key="edit_factor_select")
     
     if selected_factor:
         factor_info = factor_manager.custom_factors.get_custom_factor(selected_factor)
@@ -280,7 +282,8 @@ def show_edit_factor(factor_manager):
                     new_direction = st.selectbox(
                         "因子方向",
                         ["正向", "负向"],
-                        index=0 if factor_info.get("direction") == "正向" else 1
+                        index=0 if factor_info.get("direction") == "正向" else 1,
+                        key="edit_factor_direction"
                     )
                 
                 # 因子表达式
@@ -346,7 +349,7 @@ def show_factor_templates(factor_manager):
         return
     
     # 选择模板
-    template_name = st.selectbox("选择因子模板", options=list(templates.keys()))
+    template_name = st.selectbox("选择因子模板", options=list(templates.keys()), key="template_select")
     
     if template_name:
         template = templates[template_name]
@@ -486,9 +489,10 @@ def show_factor_calculation(factor_manager):
         # 选择因子查看详情
         selected_result = st.selectbox(
             "选择因子查看详情",
-            options=list(factor_results.keys())
+            options=list(factor_results.keys()),
+            key="factor_calculation_result_select"
         )
-        
+
         if selected_result:
             factor_data = factor_results[selected_result]
             
@@ -501,7 +505,7 @@ def show_factor_calculation(factor_manager):
                 
                 # 选择股票查看分布
                 stock_names = list(factor_data.columns)
-                selected_stock = st.selectbox("选择股票", options=stock_names)
+                selected_stock = st.selectbox("选择股票", options=stock_names, key="factor_calculation_stock_select")
                 
                 if selected_stock:
                     stock_factor = factor_data[selected_stock].dropna()
@@ -519,7 +523,7 @@ def show_factor_calculation(factor_manager):
                             yaxis_title='频次',
                             height=400
                         )
-                        st.plotly_chart(fig, width='stretch')
+                        st.plotly_chart(fig, width='stretch', key=f"factor_distribution_{selected_result}_{selected_stock}")
                         
                         # 时间序列图
                         fig2 = go.Figure()
@@ -535,7 +539,7 @@ def show_factor_calculation(factor_manager):
                             yaxis_title='因子值',
                             height=400
                         )
-                        st.plotly_chart(fig2, width='stretch')
+                        st.plotly_chart(fig2, width='stretch', key=f"factor_timeseries_{selected_result}_{selected_stock}")
 
 
 def show_factor_analysis(factor_manager):
@@ -552,7 +556,8 @@ def show_factor_analysis(factor_manager):
     # 选择要分析的因子
     selected_factor = st.selectbox(
         "选择要分析的因子",
-        options=list(factor_results.keys())
+        options=list(factor_results.keys()),
+        key="factor_analysis_select"
     )
     
     if selected_factor:
@@ -594,13 +599,13 @@ def show_factor_analysis(factor_manager):
                     yaxis_title='频次',
                     height=400
                 )
-                st.plotly_chart(fig, width='stretch')
+                st.plotly_chart(fig, width='stretch', key=f"factor_analysis_distribution_{selected_factor}")
                 
                 # 分股票分析
                 st.markdown("#### 📊 分股票分析")
                 
                 stock_names = list(factor_data.columns)
-                selected_stock = st.selectbox("选择股票", options=stock_names)
+                selected_stock = st.selectbox("选择股票", options=stock_names, key="factor_analysis_stock_select")
                 
                 if selected_stock:
                     stock_factor = factor_data[selected_stock].dropna()
@@ -624,6 +629,6 @@ def show_factor_analysis(factor_manager):
                             yaxis_title='因子值',
                             height=400
                         )
-                        st.plotly_chart(fig2, width='stretch')
+                        st.plotly_chart(fig2, width='stretch', key=f"factor_analysis_timeseries_{selected_factor}_{selected_stock}")
         else:
             st.error("因子数据为空")

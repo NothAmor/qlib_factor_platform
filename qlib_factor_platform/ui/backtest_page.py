@@ -77,14 +77,14 @@ def show_strategy_configuration(factor_manager):
     
     with col1:
         topk = st.slider("选股数量", min_value=5, max_value=100, value=30, step=5)
-        factor_direction = st.selectbox("因子方向", ["正向", "负向"], index=0)
-    
+        factor_direction = st.selectbox("因子方向", ["正向", "负向"], index=0, key="backtest_factor_direction")
+
     with col2:
-        rebalance_freq = st.selectbox("调仓频率", ["每日", "每周", "每月"], index=1)
-        weight_method = st.selectbox("加权方式", ["等权重", "市值加权"], index=0)
-    
+        rebalance_freq = st.selectbox("调仓频率", ["每日", "每周", "每月"], index=1, key="backtest_rebalance_freq")
+        weight_method = st.selectbox("加权方式", ["等权重", "市值加权"], index=0, key="backtest_weight_method")
+
     with col3:
-        benchmark = st.selectbox("基准指数", ["000300.SH", "000905.SH", "000852.SH"], index=0)
+        benchmark = st.selectbox("基准指数", ["000300.SH", "000905.SH", "000852.SH"], index=0, key="backtest_benchmark")
     
     # 交易成本
     st.markdown("#### 💰 交易成本")
@@ -568,7 +568,7 @@ def display_basic_backtest_results(backtest_results):
         showlegend=True
     )
     
-    st.plotly_chart(fig, width='stretch')
+    st.plotly_chart(fig, width='stretch', key="backtest_performance_chart")
 
 
 def show_performance_analysis():
@@ -622,7 +622,7 @@ def show_performance_analysis():
             height=400
         )
         
-        st.plotly_chart(fig1, width='stretch')
+        st.plotly_chart(fig1, width='stretch', key="backtest_risk_return_chart")
     
     with col2:
         # 回撤分析
@@ -649,7 +649,7 @@ def show_performance_analysis():
             height=400
         )
         
-        st.plotly_chart(fig2, width='stretch')
+        st.plotly_chart(fig2, width='stretch', key="backtest_drawdown_chart")
     
     # 月度收益热力图
     st.markdown("#### 📊 月度收益分析")
@@ -673,7 +673,7 @@ def show_performance_analysis():
                 height=400
             )
             
-            st.plotly_chart(fig3, width='stretch')
+            st.plotly_chart(fig3, width='stretch', key="backtest_monthly_heatmap_chart")
     
     except Exception as e:
         st.error(f"月度收益分析失败: {str(e)}")
@@ -714,7 +714,7 @@ def show_performance_analysis():
             height=400
         )
         
-        st.plotly_chart(fig4, width='stretch')
+        st.plotly_chart(fig4, width='stretch', key="backtest_position_chart")
 
 
 def calculate_monthly_returns(backtest_results):

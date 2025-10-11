@@ -33,24 +33,30 @@ def show_data_page():
         stock_pool = st.selectbox(
             "选择股票池",
             ["沪深300", "中证500", "中证800", "中证1000", "创业板指", "科创50", "全A股"],
-            index=0
+            index=0,
+            key="data_stock_pool"
         )
         
-        # 时间范围选择
+        # 时间范围选择 - 限制在QLib数据范围内
         time_range = st.selectbox(
             "时间范围",
-            ["近1个月", "近3个月", "近6个月", "近1年", "近3年", "自定义"],
-            index=3
+            ["近1个月", "近3个月", "近6个月", "近1年", "自定义", "QLib数据范围（推荐）"],
+            index=5,  # 默认选择QLib数据范围
+            key="data_time_range"
         )
-        
+
         if time_range == "自定义":
             col1, col2 = st.columns(2)
             with col1:
-                start_date = st.date_input("开始日期", datetime.now() - timedelta(days=365))
+                start_date = st.date_input("开始日期", datetime(2020, 1, 1))  # 默认从2020年开始
             with col2:
-                end_date = st.date_input("结束日期", datetime.now())
+                end_date = st.date_input("结束日期", datetime(2020, 9, 25))   # 默认到数据结束日期
+        elif time_range == "QLib数据范围（推荐）":
+            start_date = datetime(2020, 1, 1)
+            end_date = datetime(2020, 9, 25)
         else:
-            end_date = datetime.now()
+            # 基于数据结束日期计算时间范围
+            end_date = datetime(2020, 9, 25)
             if time_range == "近1个月":
                 start_date = end_date - timedelta(days=30)
             elif time_range == "近3个月":
@@ -59,11 +65,9 @@ def show_data_page():
                 start_date = end_date - timedelta(days=180)
             elif time_range == "近1年":
                 start_date = end_date - timedelta(days=365)
-            elif time_range == "近3年":
-                start_date = end_date - timedelta(days=1095)
         
         # 数据频率
-        freq = st.selectbox("数据频率", ["日线", "周线", "月线"], index=0)
+        freq = st.selectbox("数据频率", ["日线", "周线", "月线"], index=0, key="data_freq")
         freq_map = {"日线": "day", "周线": "week", "月线": "month"}
         
         # 字段选择
@@ -253,7 +257,8 @@ def show_data_preview(data_manager):
     selected_stock = st.selectbox(
         "选择股票查看详细数据",
         options=info['stocks'],
-        index=0
+        index=0,
+        key="data_preview_stock_select"
     )
     
     if selected_stock in data.columns.get_level_values(0):
@@ -310,8 +315,8 @@ def show_data_preview(data_manager):
                 height=600,
                 showlegend=True
             )
-            
-            st.plotly_chart(fig, width='stretch')
+
+            st.plotly_chart(fig, width='stretch', key=f"data_price_chart_{selected_stock}")
     
     # 数据下载
     st.markdown("#### 💾 数据下载")
@@ -418,7 +423,7 @@ def show_data_validation(data_manager):
                 yaxis_title='缺失率 (%)',
                 height=400
             )
-            st.plotly_chart(fig, width='stretch')
+            st.plotly_chart(fig, width='stretch', key="data_missing_rate_chart")
         else:
             st.info("没有发现缺失值")
     else:
@@ -433,7 +438,8 @@ def show_data_validation(data_manager):
         selected_column = st.selectbox(
             "选择字段进行分布分析",
             options=numeric_columns,
-            index=0
+            index=0,
+            key="data_validation_column_select"
         )
         
         if selected_column:
@@ -453,7 +459,7 @@ def show_data_validation(data_manager):
                     yaxis_title='频次',
                     height=400
                 )
-                st.plotly_chart(fig, width='stretch')
+                st.plotly_chart(fig, width='stretch', key=f"data_distribution_chart_{selected_column}")
                 
                 # 统计信息
                 col1, col2, col3, col4 = st.columns(4)
@@ -551,7 +557,7 @@ def show_cache_management(data_manager):
                 title='缓存类型分布',
                 height=400
             )
-            st.plotly_chart(fig, width='stretch')
+            st.plotly_chart(fig, width='stretch', key="cache_type_distribution_chart")
         else:
             st.info("暂无缓存类型数据")
     
@@ -603,7 +609,8 @@ def show_cache_management(data_manager):
     cache_type = st.selectbox(
         "选择缓存类型",
         ["全部", "data", "factor", "result", "temp"],
-        index=0
+        index=0,
+        key="cache_type_select"
     )
     
     if cache_type == "全部":

@@ -149,13 +149,23 @@ class FactorManager:
             if not factor_info:
                 logger.error(f"因子不存在: {factor_name}")
                 return pd.DataFrame()
-            
+
             expression = factor_info["expression"]
-            
+
+            # 转换股票代码格式为QLib期望的格式
+            qlib_instruments = []
+            for symbol in instruments:
+                if symbol.endswith('.SH'):
+                    qlib_instruments.append('SH' + symbol[:-3])
+                elif symbol.endswith('.SZ'):
+                    qlib_instruments.append('SZ' + symbol[:-3])
+                else:
+                    qlib_instruments.append(symbol)
+
             # 使用QLib计算因子
             if D is not None:
                 factor_data = D.features(
-                    instruments=instruments,
+                    instruments=qlib_instruments,
                     fields=[expression],
                     start_time=start_date,
                     end_time=end_date,
@@ -274,24 +284,34 @@ class FactorManager:
             if Alpha158 is None:
                 logger.error("QLib Alpha158处理器不可用，请检查QLib安装")
                 return pd.DataFrame()
-            
+
             # 生成缓存键
             if isinstance(instruments, str):
                 instruments = [instruments]
             instruments_str = "_".join(sorted(instruments))
             cache_key = f"alpha158_{instruments_str}_{start_date}_{end_date}_{freq}"
-            
+
             # 尝试从缓存获取
             cached_data = self.cache.get(cache_key, "factor")
             if cached_data is not None:
                 logger.debug(f"从缓存获取Alpha158因子数据")
                 return cached_data
-            
-            logger.info(f"使用QLib Alpha158处理器计算因子: {len(instruments)}只股票")
-            
+
+            # 转换股票代码格式为QLib期望的格式
+            qlib_instruments = []
+            for symbol in instruments:
+                if symbol.endswith('.SH'):
+                    qlib_instruments.append('SH' + symbol[:-3])
+                elif symbol.endswith('.SZ'):
+                    qlib_instruments.append('SZ' + symbol[:-3])
+                else:
+                    qlib_instruments.append(symbol)
+
+            logger.info(f"使用QLib Alpha158处理器计算因子: {len(qlib_instruments)}只股票")
+
             # 创建QLib Alpha158处理器
             handler = Alpha158(
-                instruments=instruments,
+                instruments=qlib_instruments,
                 start_time=start_date,
                 end_time=end_date,
                 freq=freq
@@ -338,21 +358,31 @@ class FactorManager:
             if Alpha360 is None:
                 logger.error("Alpha360处理器不可用")
                 return pd.DataFrame()
-            
+
             # 生成缓存键
             if isinstance(instruments, str):
                 instruments = [instruments]
             instruments_str = "_".join(sorted(instruments))
             cache_key = f"alpha360_{instruments_str}_{start_date}_{end_date}_{freq}"
-            
+
             # 尝试从缓存获取
             cached_data = self.cache.get(cache_key, "factor")
             if cached_data is not None:
                 return cached_data
-            
+
+            # 转换股票代码格式为QLib期望的格式
+            qlib_instruments = []
+            for symbol in instruments:
+                if symbol.endswith('.SH'):
+                    qlib_instruments.append('SH' + symbol[:-3])
+                elif symbol.endswith('.SZ'):
+                    qlib_instruments.append('SZ' + symbol[:-3])
+                else:
+                    qlib_instruments.append(symbol)
+
             # 创建Alpha360处理器
             handler = Alpha360(
-                instruments=instruments,
+                instruments=qlib_instruments,
                 start_time=start_date,
                 end_time=end_date,
                 freq=freq
@@ -636,8 +666,8 @@ class FactorManager:
                         factor_values.append(
                             symbol_data[close_col].rolling(window=window).mean()
                         )
-                        else:
-                            logger.warning(f"股票{symbol}缺少{close_col}列")
+                    else:
+                        logger.warning(f"股票{symbol}缺少{close_col}列")
 
                 elif 'Std(' in expression:
                     # 简单的滚动标准差

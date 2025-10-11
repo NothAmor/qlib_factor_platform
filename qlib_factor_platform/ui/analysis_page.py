@@ -59,26 +59,27 @@ def show_ic_analysis(factor_manager):
     # 选择因子
     selected_factor = st.selectbox(
         "选择要分析的因子",
-        options=list(factor_results.keys())
+        options=list(factor_results.keys()),
+        key="ic_analysis_factor_select"
     )
-    
+
     if selected_factor:
         factor_data = factor_results[selected_factor]
-        
+
         if factor_data.empty:
             st.error("因子数据为空")
             return
-        
+
         # IC分析配置
         st.markdown("#### ⚙️ 分析配置")
         
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            forward_period = st.selectbox("预测周期", [1, 5, 10, 20], index=1)
-        
+            forward_period = st.selectbox("预测周期", [1, 5, 10, 20], index=1, key="ic_forward_period")
+
         with col2:
-            ic_method = st.selectbox("IC计算方法", ["Pearson", "Spearman"], index=0)
+            ic_method = st.selectbox("IC计算方法", ["Pearson", "Spearman"], index=0, key="ic_method")
         
         with col3:
             rolling_window = st.slider("滚动窗口", min_value=5, max_value=60, value=20)
@@ -277,8 +278,8 @@ def display_ic_results(ic_results, factor_name):
         height=600,
         showlegend=True
     )
-    
-    st.plotly_chart(fig, width='stretch')
+
+    st.plotly_chart(fig, width='stretch', key=f"ic_analysis_chart_{factor_name}")
     
     # IC分布
     st.markdown("#### 📊 IC分布")
@@ -297,7 +298,7 @@ def display_ic_results(ic_results, factor_name):
         yaxis_title='频次',
         height=400
     )
-    st.plotly_chart(fig2, width='stretch')
+    st.plotly_chart(fig2, width='stretch', key=f"ic_distribution_chart_{factor_name}")
     
     # IC统计表
     st.markdown("#### 📋 详细统计")
@@ -331,29 +332,30 @@ def show_layer_analysis(factor_manager):
     # 选择因子
     selected_factor = st.selectbox(
         "选择要分析的因子",
-        options=list(factor_results.keys())
+        options=list(factor_results.keys()),
+        key="layer_analysis_factor_select"
     )
-    
+
     if selected_factor:
         factor_data = factor_results[selected_factor]
-        
+
         if factor_data.empty:
             st.error("因子数据为空")
             return
-        
+
         # 分层分析配置
         st.markdown("#### ⚙️ 分析配置")
         
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            n_layers = st.selectbox("分层数量", [3, 5, 10], index=1)
-        
+            n_layers = st.selectbox("分层数量", [3, 5, 10], index=1, key="layer_n_layers")
+
         with col2:
-            forward_period = st.selectbox("预测周期", [1, 5, 10, 20], index=1)
-        
+            forward_period = st.selectbox("预测周期", [1, 5, 10, 20], index=1, key="layer_forward_period")
+
         with col3:
-            weight_method = st.selectbox("加权方法", ["等权重", "市值加权"], index=0)
+            weight_method = st.selectbox("加权方法", ["等权重", "市值加权"], index=0, key="layer_weight_method")
         
         # 进行分层分析
         if st.button("📊 开始分层分析", type="primary"):
@@ -525,8 +527,8 @@ def display_layer_results(layer_results, factor_name):
         height=500,
         showlegend=True
     )
-    
-    st.plotly_chart(fig, width='stretch')
+
+    st.plotly_chart(fig, width='stretch', key=f"layer_returns_chart_{factor_name}")
     
     # 分层统计
     st.markdown("#### 📊 分层统计")
@@ -566,8 +568,8 @@ def display_layer_results(layer_results, factor_name):
         yaxis_title='总收益率',
         height=400
     )
-    
-    st.plotly_chart(fig2, width='stretch')
+
+    st.plotly_chart(fig2, width='stretch', key=f"layer_returns_bar_chart_{factor_name}")
 
 
 def show_correlation_analysis(factor_manager):
@@ -668,7 +670,7 @@ def display_correlation_matrix(corr_matrix):
         height=600
     )
     
-    st.plotly_chart(fig, width='stretch')
+    st.plotly_chart(fig, width='stretch', key="correlation_heatmap_chart")
     
     # 相关性统计表
     st.markdown("#### 📋 相关性统计")
@@ -715,7 +717,7 @@ def display_correlation_matrix(corr_matrix):
             yaxis_title='频次',
             height=400
         )
-        st.plotly_chart(fig2, width='stretch')
+        st.plotly_chart(fig2, width='stretch', key="correlation_distribution_chart")
         
         # 统计信息
         col1, col2, col3 = st.columns(3)

@@ -228,8 +228,8 @@ class DataManager:
             # 验证QLib是否正确初始化
             if D is not None:
                 try:
-                    # 测试获取交易日历
-                    calendar = D.calendar(start_time="2024-01-01", end_time="2024-01-10")
+                    # 测试获取交易日历 - 使用数据范围内的日期
+                    calendar = D.calendar(start_time="2020-01-01", end_time="2020-01-10")
                     logger.info(f"QLib初始化成功，获取到{len(calendar)}个交易日")
                     return True
                 except Exception as test_e:
@@ -451,22 +451,32 @@ class DataManager:
             if D is None:
                 logger.error("QLib数据接口未初始化")
                 return pd.DataFrame()
-            
+
+            # 转换股票代码格式为QLib期望的格式
+            qlib_symbols = []
+            for symbol in symbols:
+                if symbol.endswith('.SH'):
+                    qlib_symbols.append('SH' + symbol[:-3])
+                elif symbol.endswith('.SZ'):
+                    qlib_symbols.append('SZ' + symbol[:-3])
+                else:
+                    qlib_symbols.append(symbol)
+
             # 使用QLib字段映射
             qlib_fields = [self.field_mapping.get(field, field) for field in fields]
-            
+
             # 首先尝试使用QLib获取数据
-            logger.info(f"使用QLib获取数据: {len(symbols)}只股票, {len(qlib_fields)}个字段")
+            logger.info(f"使用QLib获取数据: {len(qlib_symbols)}只股票, {len(qlib_fields)}个字段")
             data = pd.DataFrame()
             column_mapping = {}
-            
+
             # 尝试从QLib获取数据
             try:
                 qlib_data = D.features(
-                    instruments=symbols,
+                    instruments=qlib_symbols,
                     fields=qlib_fields,
                     start_time=start_date,
-                    end_time=end_date,
+                    end_date=end_date,
                     freq=freq
                 )
                 
@@ -844,8 +854,8 @@ class DataManager:
             if qlib is None or D is None:
                 return False
 
-            # 检查是否能获取交易日历
-            calendar = D.calendar(start_time="2024-01-01", end_time="2024-01-05")
+            # 检查是否能获取交易日历 - 使用数据范围内的日期
+            calendar = D.calendar(start_time="2020-01-01", end_time="2020-01-05")
             return len(calendar) > 0
 
         except Exception as e:
@@ -870,8 +880,8 @@ class DataManager:
 
         try:
             if self.is_qlib_available():
-                # 获取交易日历
-                calendar = D.calendar(start_time="2024-01-01", end_time="2024-12-31")
+                # 获取交易日历 - 使用数据范围内的日期
+                calendar = D.calendar(start_time="2020-01-01", end_time="2020-12-31")
                 info["trading_days_count"] = len(calendar)
 
                 # 获取股票列表
