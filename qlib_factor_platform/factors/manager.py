@@ -533,3 +533,171 @@ class FactorManager:
     def get_cache_info(self) -> Dict[str, Any]:
         """获取缓存信息"""
         return self.cache.get_cache_info()
+
+    def _calculate_factor_with_akshare(
+        self,
+        factor_name: str,
+        expression: str,
+        instruments: Union[str, List[str]],
+        start_date: str,
+        end_date: str,
+        freq: str = "day"
+    ) -> pd.DataFrame:
+        """
+        使用Akshare计算因子
+
+        Args:
+            factor_name: 因子名称
+            expression: 因子表达式
+            instruments: 股票代码或代码列表
+            start_date: 开始日期
+            end_date: 结束日期
+            freq: 频率
+
+        Returns:
+            因子值DataFrame
+        """
+        try:
+            if isinstance(instruments, str):
+                instruments = [instruments]
+
+            # 使用数据管理器获取价格数据
+            price_data = self.data_manager.get_price_data(
+                symbols=instruments,
+                start_date=start_date,
+                end_date=end_date,
+                freq=freq,
+                fields=['open', 'close', 'high', 'low', 'volume']
+            )
+
+            if price_data.empty:
+                logger.warning(f"Akshare获取价格数据失败，无法计算因子: {factor_name}")
+                return pd.DataFrame()
+
+            # 基于QLib表达式计算简单因子
+            factor_data = self._calculate_simple_factor_from_data(
+                data=price_data,
+                expression=expression,
+                factor_name=factor_name
+            )
+
+            if not factor_data.empty:
+                logger.info(f"Akshare因子计算成功: {factor_name}, 形状: {factor_data.shape}")
+                return factor_data
+            else:
+                logger.warning(f"Akshare因子计算返回空数据: {factor_name}")
+                return pd.DataFrame()
+
+        except Exception as e:
+            logger.error(f"Akshare因子计算失败 {factor_name}: {e}")
+            return pd.DataFrame()
+
+    def _calculate_simple_factor_from_data(
+        self,
+        data: pd.DataFrame,
+        expression: str,
+        factor_name: str
+    ) -> pd.DataFrame:
+        """
+        从价格数据计算简单因子
+
+        Args:
+            data: 价格数据 (multi-index: symbol, date)
+            expression: 因子表达式
+            factor_name: 因子名称
+
+        Returns:
+            因子值DataFrame
+        """
+        try:
+            # 重置索引以便处理
+            if data.index.names != ['symbol', 'date'] and len(data.index.names) == 2:
+                # 如果是其他多级索引，重命名
+                data = data.copy()
+                data.index.names = ['symbol', 'date']
+
+            # 解析因子表达式，支持简单的QLib表达式
+            factor_values = []
+
+            for (symbol, date), group in data.groupby(level=0):
+                symbol_data = group.droplevel('date').sort_index()
+
+                # 基于表达式计算因子值
+                if 'Mean($close' in expression and '5)' in expression:
+                    # 简单的移动平均
+                    window = int(expression.split('(')[1].split(')')[0])
+                    if '$close' in expression:
+                        close_col = 'close'
+                    else:
+                        # 默认使用收盘价
+                        close_col = 'close'
+
+                    if close_col in symbol_data.columns:
+                        factor_values.append(
+                            symbol_data[close_col].rolling(window=window).mean()
+                        )
+                        else:
+                            logger.warning(f"股票{symbol}缺少{close_col}列")
+
+                elif 'Std(' in expression:
+                    # 简单的滚动标准差
+                    window = int(expression.split('(')[1].split(')')[0])
+                    if '$close' in expression:
+                        close_col = 'close'
+                    else:
+                        close_col = 'close'
+
+                    if close_col in symbol_data.columns:
+                        factor_values.append(
+                            symbol_data[close_col].rolling(window=window).std()
+                        )
+                    else:
+                        logger.warning(f"股票{symbol}缺少{close_col}列")
+
+                elif 'Ref(' in expression:
+                    # 简单的回溯引用
+                    if '$close' in expression:
+                        close_col = 'close'
+                    else:
+                        close_col = 'close'
+
+                    if close_col in symbol_data.columns:
+                        lag_days = int(expression.split('(')[1].split(')')[0])
+                        factor_values.append(
+                            symbol_data[close_col].shift(-lag_days)
+                        )
+                    else:
+                        logger.warning(f"股票{symbol}缺少{close_col}列")
+
+                elif ('close' in expression and '/' in expression):
+                    # 简单的比值
+                    if expression == 'close/open':
+                        if 'open' in symbol_data.columns and 'close' in symbol_data.columns:
+                            factor_values.append(
+                                symbol_data['close'] / symbol_data['open']
+                            )
+                        else:
+                            logger.warning(f"股票{symbol}缺少open或close列")
+                    else:
+                        # 对于无法解析的复杂表达式，返回NaN
+                        logger.warning(f"无法解析因子表达式: {expression}")
+                        factor_values.append(pd.Series([float('nan')] * len(symbol_data), index=symbol_data.index))
+                else:
+                    # 对于无法解析的复杂表达式，返回NaN
+                    logger.warning(f"无法解析因子表达式: {expression}")
+                    factor_values.append(pd.Series([float('nan')] * len(symbol_data), index=symbol_data.index))
+
+            if factor_values:
+                # 合并所有股票的因子值
+                factor_df = pd.concat(factor_values, axis=0)
+                factor_df.name = factor_name
+
+                logger.debug(f"Akshare因子计算完成: {factor_name}")
+                return factor_df
+            else:
+                logger.error("没有有效的因子数据")
+                return pd.DataFrame()
+
+        except Exception as e:
+            logger.error(f"从数据计算因子失败: {e}")
+            return pd.DataFrame()

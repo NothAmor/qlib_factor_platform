@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"\nfrom qlib_factor_platform.factors.manager import FactorManager\nfrom qlib_factor_platform.data.manager import DataManager\n\nprint(''=== Testing Fixed Factor Calculation ==='')\n\n# 创建数据管理器和因子管理器\ntry:\n    dm = DataManager()\n    fm = FactorManager(data_manager=dm)\n    print(''Successfully created managers'')\nexcept Exception as e:\n    print(f''Failed to create managers: {e}'')\n    exit()\n\n# 测试简单因子计算\nprint(''\\n1. Testing MA5 factor calculation:'')\ntry:\n    # 使用简单的股票和日期范围\n    instruments = [''000001.SZ'']\n    start_date = ''2024-10-01''\n    end_date = ''2024-10-10''\n    \n    # 测试MA5因子\n    result = fm.calculate_factor(\n        factor_name=''MA5'',\n        instruments=instruments,\n        start_date=start_date,\n        end_date=end_date\n    )\n    \n    print(f''MA5 factor calculation result shape: {result.shape}'')\n    if not result.empty:\n        print(f''Columns: {list(result.columns)}'')\n        print(f''Sample data:'')\n        print(result.head())\n    else:\n        print(''No data returned'')\n        \nexcept Exception as e:\n    print(f''Factor calculation failed: {e}'')\n\n# 测试其他简单因子\nprint(''\\n2. Testing other simple factors:'')\nsimple_factors = [''MA10'', ''MA20'', ''RSI'', ''Std'', ''Ref(-5)'']\nfor factor in simple_factors:\n    try:\n        result = fm.calculate_factor(\n            factor_name=factor,\n            instruments=[''000001.SZ''],\n            start_date=''2024-10-01'',\n            end_date=''2024-10-10''\n        )\n        print(f''{factor}: shape={result.shape}, empty={result.empty}'')\n    except Exception as e:\n        print(f''{factor}: failed - {e}'')\n\nprint(''\\n=== Test Complete ==='')\n\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

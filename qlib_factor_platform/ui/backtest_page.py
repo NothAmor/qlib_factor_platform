@@ -10,9 +10,9 @@ from datetime import datetime, timedelta
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from factors import FactorManager
-from data import DataManager
-from config import get_settings
+from qlib_factor_platform.factors import FactorManager
+from qlib_factor_platform.data import DataManager
+from qlib_factor_platform.config import get_settings
 
 
 def show_backtest_page():

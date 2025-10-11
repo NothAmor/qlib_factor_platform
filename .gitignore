@@ -10,3 +10,4 @@ wheels/
 .venv
 qlib_factor_platform.egg-info/
 cache/
+CLAUDE.md

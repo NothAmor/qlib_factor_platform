@@ -134,8 +134,13 @@ class DataManager:
             if ak is None:
                 raise ImportError("Akshare未安装，请先安装: pip install akshare")
             
-            # 清理股票代码
-            clean_symbol = symbol.strip("SH").strip("SZ")
+            # 清理股票代码 - 正确去除.SH或.SZ后缀
+            if symbol.endswith('.SH'):
+                clean_symbol = symbol.replace('.SH', '')
+            elif symbol.endswith('.SZ'):
+                clean_symbol = symbol.replace('.SZ', '')
+            else:
+                clean_symbol = symbol
             
             # 获取数据 - 使用最新的Akshare API
             df = ak.stock_zh_a_hist(
@@ -745,3 +750,140 @@ class DataManager:
                 return self.cache.clear_all()
         else:
             return self.cache.clear_all()
+
+    def _get_qlib_data_optimized(
+        self,
+        instruments: List[str],
+        fields: List[str],
+        start_date: str,
+        end_date: str,
+        freq: str = "day"
+    ) -> pd.DataFrame:
+        """
+        优化的QLib数据获取方法
+
+        Args:
+            instruments: 股票代码列表
+            fields: 字段列表
+            start_date: 开始日期
+            end_date: 结束日期
+            freq: 频率
+
+        Returns:
+            DataFrame: QLib数据
+        """
+        try:
+            # 确保QLib已正确初始化
+            if D is None:
+                raise ValueError("QLib D接口未初始化")
+
+            # 使用QLib字段映射
+            qlib_fields = [self.field_mapping.get(field, field) for field in fields]
+
+            # 分批获取数据以避免内存问题
+            batch_size = 100  # 每批处理100只股票
+            all_data = []
+
+            for i in range(0, len(instruments), batch_size):
+                batch_instruments = instruments[i:i + batch_size]
+
+                logger.info(f"获取第 {i//batch_size + 1} 批数据，股票数量: {len(batch_instruments)}")
+
+                try:
+                    # 获取这批数据
+                    batch_data = D.features(
+                        instruments=batch_instruments,
+                        fields=qlib_fields,
+                        start_time=start_date,
+                        end_time=end_date,
+                        freq=freq
+                    )
+
+                    if not batch_data.empty:
+                        all_data.append(batch_data)
+                        logger.info(f"第 {i//batch_size + 1} 批数据获取成功，形状: {batch_data.shape}")
+                    else:
+                        logger.warning(f"第 {i//batch_size + 1} 批数据为空")
+
+                except Exception as batch_e:
+                    logger.error(f"第 {i//batch_size + 1} 批数据获取失败: {batch_e}")
+                    continue
+
+            if all_data:
+                # 合并所有批次数据
+                combined_data = pd.concat(all_data, axis=0)
+
+                # 重命名列名为标准字段名
+                column_mapping = {}
+                for field, qlib_field in zip(fields, qlib_fields):
+                    if qlib_field in combined_data.columns:
+                        column_mapping[qlib_field] = field
+
+                if column_mapping:
+                    combined_data = combined_data.rename(columns=column_mapping)
+
+                logger.info(f"QLib数据合并完成，最终形状: {combined_data.shape}")
+                return combined_data
+            else:
+                logger.warning("所有批次数据都为空")
+                return pd.DataFrame()
+
+        except Exception as e:
+            logger.error(f"QLib数据获取失败: {e}")
+            logger.error(f"错误详情: {traceback.format_exc()}")
+            return pd.DataFrame()
+
+    def is_qlib_available(self) -> bool:
+        """
+        检查QLib数据是否可用
+
+        Returns:
+            bool: QLib数据是否可用
+        """
+        try:
+            if qlib is None or D is None:
+                return False
+
+            # 检查是否能获取交易日历
+            calendar = D.calendar(start_time="2024-01-01", end_time="2024-01-05")
+            return len(calendar) > 0
+
+        except Exception as e:
+            logger.warning(f"QLib可用性检查失败: {e}")
+            return False
+
+    def get_qlib_data_source_info(self) -> Dict[str, Any]:
+        """
+        获取QLib数据源信息
+
+        Returns:
+            Dict[str, Any]: 数据源信息
+        """
+        info = {
+            "qlib_installed": qlib is not None,
+            "d_interface_available": D is not None,
+            "data_dir": str(Path(self.settings.qlib_provider_uri).expanduser()),
+            "data_available": False,
+            "instrument_count": 0,
+            "trading_days_count": 0
+        }
+
+        try:
+            if self.is_qlib_available():
+                # 获取交易日历
+                calendar = D.calendar(start_time="2024-01-01", end_time="2024-12-31")
+                info["trading_days_count"] = len(calendar)
+
+                # 获取股票列表
+                try:
+                    instruments = D.instruments(market="all")
+                    info["instrument_count"] = len(instruments)
+                except:
+                    pass
+
+                info["data_available"] = True
+
+        except Exception as e:
+            logger.warning(f"获取QLib数据源信息失败: {e}")
+
+        return info
