@@ -23,7 +23,7 @@ except ImportError:
 from .presets import PresetFactors
 from .custom import CustomFactor
 from qlib_factor_platform.data.manager import DataManager
-from qlib_factor_platform.cache import CacheManager
+from qlib_factor_platform.data.cache import CacheManager
 from qlib_factor_platform.config import get_settings
 
 logger = logging.getLogger(__name__)

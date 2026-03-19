@@ -32,7 +32,7 @@ try:
 except ImportError:
     ak = None
 
-from qlib_factor_platform.cache import CacheManager
+from qlib_factor_platform.data.cache import CacheManager
 from qlib_factor_platform.config import get_settings
 
 logger = logging.getLogger(__name__)
